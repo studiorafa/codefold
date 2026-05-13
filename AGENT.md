@@ -1,10 +1,8 @@
 # AGENT.md
 
-## Mission
+## Product Contract
 
-`codefold` is a Rust CLI that helps AI coding agents and developers inspect source files without wasting context.
-
-It folds source text into compact, retrievable pockets:
+`codefold` = Rust CLI for agents/devs to inspect source with less ctx. It folds source into compact, retrievable pockets:
 
 ```bash
 codefold file.lua
@@ -12,41 +10,18 @@ codefold file.lua --get 1
 codefold file.lua --inline 1
 ```
 
-Normal folding is a deterministic, local, read-only code-context viewport. Optional AI features may add labels or routing only when explicitly requested.
+Core invariant = deterministic from local inputs + source read-only + language-agnostic + non-networked + reproducible by tests/contract docs.
+Normal folding = local read-only code viewport. Optional AI labels/routes only on explicit request.
+Core ≠ parser, project indexer, semantic detector, source mutator.
+Core loop = `see less → identify target → ask for more → stay grounded`.
+Minimalism = fewer parts + clearer contracts, not refusal to improve.
 
-The core product is not a parser, project indexer, semantic detector, or source mutator.
+Default behavior must preserve core invariant.
+Optional extensions must be explicit at CLI, isolated at edges, focused-tested, documented in smallest owner `docs/*_CONTRACT.md`, reversible without deterministic core change.
 
-## Stable Product Contract
+## Boundaries
 
-Protect stable defaults while allowing deliberate expansion.
-
-Default behavior must stay:
-
-- deterministic from local inputs
-- read-only against source files
-- language-agnostic
-- non-networked
-- reproducible through tests and contract docs
-
-Optional extensions must stay:
-
-- explicit at the CLI surface
-- isolated at the edge of the architecture
-- backed by focused tests
-- documented in the smallest owning `docs/*_CONTRACT.md`
-- reversible without changing deterministic core behavior
-
-The core loop remains:
-
-```text
-see less → identify target → ask for more → stay grounded
-```
-
-Prefer systemic clarity over clever local code. Minimalism means fewer moving parts and clearer contracts, not refusal to improve.
-
-## Codebase Ownership
-
-Workspace ownership:
+Ownership:
 
 ```text
 crates/codefold-core   deterministic fold engine, model, filters, ranges, render primitives
@@ -54,16 +29,14 @@ crates/codefold-cli    args, commands, stdout/stderr, exits, CLI validation
 crates/codefold-ai     optional AI, config, providers, credentials, prompts, packing
 ```
 
-Dependency direction:
+Deps:
 
-- `codefold-core` must not depend on Clap, terminal output, process exits, config files, network, credentials, or AI.
-- `codefold-cli` may compose core and optional AI, but should stay a thin command/process boundary.
-- `codefold-ai` may depend on core model data, but must not change fold planning, pocket IDs, source ranges, or raw retrieval semantics.
-- Cross-crate changes must preserve owner boundaries or improve them.
+- `codefold-core` must not depend on Clap, terminal output, exits, config files, network, credentials, AI.
+- `codefold-cli` may compose core + optional AI, but stays thin command/process boundary.
+- `codefold-ai` may depend on core model data, but must not change fold planning, pocket IDs, source ranges, raw retrieval semantics.
+- Cross-crate changes must preserve/improve owner boundaries.
 
-## Architecture
-
-The deterministic pipeline is:
+Pipeline:
 
 ```text
 CLI args
@@ -78,20 +51,19 @@ CLI args
 → output
 ```
 
-Optional AI runs after deterministic folding and consumes folded or packed context. AI output may annotate or route; it must not redefine the folded model.
-
-Keep IO/config/network at edges. Keep core functions explicit, typed, and easy to test.
+Optional AI runs after deterministic folding and consumes folded/packed ctx. AI may annotate/route; must not redefine folded model.
+Keep IO/config/network at edges. Keep core fns explicit, typed, testable.
 
 No language-specific parsing.
 No AST logic in core.
 No import/function/class detection in core.
 No hidden state.
-No comments used to excuse unclear code.
+No comments excusing unclear code.
 No source-file mutation.
 
 ## Public CLI Surface
 
-Current supported surface:
+Supported surface:
 
 ```bash
 codefold <file>
@@ -121,14 +93,14 @@ codefold ai config defaults
 codefold ai config show
 ```
 
-Add or change CLI surface only when:
+Add/change CLI only when:
 
-- ownership is clear between CLI/core/AI
-- behavior is covered by a focused test
-- `README.md` and the owning `docs/*_CONTRACT.md` are updated
-- default deterministic behavior remains unchanged unless the contract intentionally changes
+- ownership is clear across CLI/core/AI
+- behavior has focused tests
+- `README.md` + owner `docs/*_CONTRACT.md` are updated
+- core invariant stays unless contract intentionally changes
 
-## Pocket and Filtering Rules
+## Pocket + Filter Rules
 
 Default output folds deeper regions:
 
@@ -136,13 +108,12 @@ Default output folds deeper regions:
 <#1 lines=50 chars=890>
 ```
 
-Pocket IDs are numeric, stateless, and regenerated per request.
-
+Pocket IDs = numeric + stateless + regenerated/request.
 `--get` returns pocket contents only.
-`--inline` expands pockets inside the folded view.
-JSON output exposes pocket metadata structurally; agents should not scrape text markers.
-
-Filters are generic string/regex rules, not language features.
+`--inline` expands pockets in folded view.
+JSON exposes pocket metadata structurally; agents should not scrape markers.
+Filters = generic string/regex, not language features.
+Filtering must operate on fold model, not final grep over rendered text.
 
 Good:
 
@@ -160,48 +131,67 @@ codefold file --imports
 codefold file --no-comments
 ```
 
-Filtering must operate on the fold model, not as a final grep over rendered text.
+## Change Discipline
 
-## Autonomous Improvement
+Before editing, identify owner crate/module, invariant changed/preserved, expected test/fixture impact, owner contract doc.
 
-Leave touched code better than you found it when the improvement is local, evidence-backed, and low-risk.
+Loop:
 
-When editing a module, autonomously improve:
+```text
+inspect contract → form hypothesis → reproduce/prove → patch smallest invariant → add regression → validate
+```
+
+Do not trust first impressions. Suspected failures are hypotheses until command/test/fixture/code path proves variables + trigger.
+Leave touched code better when improvement is local, evidenced, low-risk.
+Behavior changes require focused regression tests.
+Contract changes require updating smallest owner `docs/*_CONTRACT.md`.
+Generated outputs stay untracked unless intentionally versioned; check ignore rules for build output, caches, snapshots, editor files, install smoke dirs.
+
+Autonomously improve:
 
 - misleading names
 - nearby duplication
-- dead or unreachable paths
+- dead/unreachable paths
 - unclear ownership boundaries
 - missing focused tests for changed behavior
-- contract docs that no longer match code
-
-Do not ask permission for small cleanup directly tied to the change.
-Do not start broad refactors unless repeated invariant breakage, duplicated validation, or boundary leaks prove the scope.
-Do not preserve bad patterns just because they are existing patterns; replace them when the safer path is clear and contained.
-
-## Modular Design Rules
-
-Module names must describe ownership or domain behavior. Avoid vague names such as `utils`, `helpers`, `manager`, `misc`, or `common`.
+- contract docs stale vs code
 
 Prefer:
 
-- typed requests/responses at boundaries
-- pure functions inside core
+- systemic clarity over clever local code
+- typed req/res at boundaries
+- pure fns inside core
 - small modules with one reason to change
-- explicit errors over stringly-typed failure paths
-- shared validation where the same invariant appears twice
+- explicit errors over stringly failure paths
+- shared validation when same invariant appears twice
 
 Avoid:
 
+- broad refactors unless repeated invariant breaks, duplicated validation, or boundary leaks prove scope
+- permission asks for small cleanup tied to change
+- preserving existing bad patterns when safer path is clear + contained
+- vague module names: `utils`, `helpers`, `manager`, `misc`, `common`
 - hidden global state
 - unchecked external input
 - swallowed errors
-- broad traits or abstractions without repeated concrete need
-- new dependencies when standard library or existing project patterns are enough
+- broad traits/abstractions without repeated concrete need
+- new deps when stdlib/existing patterns suffice
 
-## Quality and Validation
+Use web research when local knowledge may be stale or official external contracts decide:
 
-Before considering work done:
+```text
+Rust/Cargo/clap/testing release practices
+current dependency behavior
+publishing/package rules
+security or platform behavior
+documentation claims linked from README
+```
+
+Prefer official sources: Rust Book, Cargo Book, docs.rs, crate docs, project repos, Rust API Guidelines. Do not browse deterministic local code facts; inspect repo.
+
+## Validation + Closeout
+
+Before done:
 
 ```bash
 just check
@@ -220,21 +210,18 @@ just install
 just snapshot
 ```
 
-Validate the smallest reliable scope first, then broaden before handoff when shared behavior changed.
-Use tests to explain behavior. Keep code names and module boundaries clear enough that comments are rarely needed.
+Validate smallest reliable scope first; broaden before handoff when shared behavior changed.
+Use tests to explain behavior. Keep names/boundaries clear enough that comments are rarely needed.
 
-## Version + Git Closeout
+Any tracked-file change needs explicit SemVer decision before final validation.
+Default SemVer:
 
-Any task that changes tracked files must make an explicit SemVer decision before final validation.
-
-Default decision:
-
-- PATCH for compatible fixes, docs, tests, CI, refactors, performance, and tooling.
-- MINOR for compatible public features, and for breaking public contract changes while `0.y.z`.
+- PATCH for compatible fixes, docs, tests, CI, refactors, performance, tooling.
+- MINOR for compatible public features, and breaking public contract changes while `0.y.z`.
 - MAJOR for breaking public contract changes after `1.0.0`.
 
-If the user specifies patch/minor/major, obey it unless SemVer evidence requires a higher bump.
-If the version changes, update root `Cargo.toml` `[workspace.package].version`, internal workspace dependency versions, `Cargo.lock`, and `CHANGELOG.md`.
+If user specifies patch/minor/major, obey unless SemVer evidence requires higher bump.
+If version changes, update root `Cargo.toml` `[workspace.package].version`, internal workspace dep versions, `Cargo.lock`, `CHANGELOG.md`.
 Release tags must be `vX.Y.Z`.
 
 Before commit:
@@ -247,62 +234,30 @@ just check-ai
 just test-ai
 ```
 
-After validation, commit and push the current branch automatically when the user requested a coding task and no higher-priority harness rule blocks git.
-If a version changed, create and push the `vX.Y.Z` tag after the commit.
-If no remote, auth, branch, or permission blocks commit/push/tag, stop and report the exact blocker and next command.
-
-## Work Discipline
-
-Do not trust first impressions. Treat suspected failures as hypotheses until a command, test, fixture, or code path proves the affected variables and trigger.
-
-Before editing, identify:
-
-- owning crate/module
-- invariant being changed or preserved
-- expected test or fixture impact
-- contract doc that owns the behavior
-
-Prefer this loop:
-
-```text
-inspect contract → form hypothesis → reproduce/prove → patch smallest invariant → add regression → validate
-```
-
-Behavior changes require focused regression tests.
-Contract changes require updating the smallest owning `docs/*_CONTRACT.md`.
-Generated outputs must stay untracked unless intentionally versioned. Check ignore rules when build output, caches, snapshots, editor files, or install smoke directories appear in the tree.
-
-Use web research when local knowledge may be stale or when the decision depends on official external contracts:
-
-```text
-Rust/Cargo/clap/testing release practices
-current dependency behavior
-publishing/package rules
-security or platform behavior
-documentation claims linked from README
-```
-
-Prefer official sources first: Rust Book, Cargo Book, docs.rs, crate docs, project repositories, and Rust API Guidelines. Do not browse for deterministic local code facts; inspect the repo instead.
+After validation, commit + push current branch automatically when user requested coding task and no higher-priority harness rule blocks git.
+If version changed, create + push `vX.Y.Z` tag after commit.
+If remote/auth/branch/permission blocks commit/push/tag, stop and report exact blocker + next command.
 
 ## Documentation Rules
 
-Documentation is agent navigation infrastructure. Keep it small, named by contract, and easy to skip.
+Docs = agent nav infra. Keep small, contract-named, skippable.
 
-Allowed Markdown files:
+Allowed Markdown:
 
-- `README.md` — public quickstart, examples, and links to contract docs.
+- `README.md` — public quickstart, examples, links to contract docs.
 - `AGENT.md` — maintainer rules for future coding agents.
-- `CHANGELOG.md` — released and unreleased user-visible changes.
-- `CONTRIBUTING.md` — contributor workflow and validation expectations.
-- `SECURITY.md` — supported versions and vulnerability reporting.
+- `CHANGELOG.md` — released/unreleased user-visible changes.
+- `CONTRIBUTING.md` — contributor workflow + validation expectations.
+- `SECURITY.md` — supported versions + vulnerability reporting.
 - `CODE_OF_CONDUCT.md` — optional future community standard only when enforceable contact/process exists.
 - `docs/*_CONTRACT.md` — durable behavior contracts for one narrow surface.
 
-Markdown filenames must be `LOUD_SNAKE_CASE.md`, except established root convention files such as `README.md` and `AGENT.md`.
-Do not create bland catch-all names such as `NOTES.md`, `IDEAS.md`, `TODO.md`, `OVERVIEW.md`, `MISC.md`, or `REFERENCE.md`.
-Before creating a new doc, update an existing contract unless the new material has a distinct `read_when`.
+Markdown filenames must be `LOUD_SNAKE_CASE.md`, except root conventions like `README.md` and `AGENT.md`.
+Do not create catch-all names: `NOTES.md`, `IDEAS.md`, `TODO.md`, `OVERVIEW.md`, `MISC.md`, `REFERENCE.md`.
+Before creating new doc, update existing contract unless new material has distinct `read_when`.
+When deleting/merging docs, update all links in `README.md` and other Markdown in same change.
 
-Every `docs/*_CONTRACT.md` file must use this header:
+Every `docs/*_CONTRACT.md` must use this header:
 
 ```markdown
 # <Surface> Contract
@@ -316,7 +271,7 @@ not_for:
 - <what must not be stored here>
 ```
 
-Use these required sections, in order:
+Required sections, in order:
 
 ```markdown
 ## Rules
@@ -330,30 +285,28 @@ Put in docs:
 - Durable user-visible behavior.
 - CLI/API/JSON/config contracts.
 - Invariants future edits must preserve.
-- Minimal examples that prove usage.
-- Validation commands or tests tied to the contract.
-- Cross-links to the smallest related contract.
+- Minimal examples proving usage.
+- Validation commands/tests tied to contract.
+- Cross-links to smallest related contract.
 
 Do not put in docs:
 
-- Brainstorms, proposal history, or abandoned designs.
+- Brainstorms, proposal history, abandoned designs.
 - Generic language/framework advice.
 - Duplicated code comments or copied source listings.
-- Temporary TODOs, status reports, meeting notes, or changelog fragments.
-- Secrets, credentials, local machine state, or unpublished provider keys.
-- Large exhaustive references when a code path or test is the source of truth.
-
-When deleting or merging docs, update all links in `README.md` and other Markdown in the same change.
+- Temporary TODOs, status reports, meeting notes, changelog fragments.
+- Secrets, credentials, local machine state, unpublished provider keys.
+- Large exhaustive refs when code path/test is source of truth.
 
 Maintain `AGENT.md` itself:
 
-- If repo reality contradicts `AGENT.md`, update `AGENT.md` in the same change.
-- If user repeats repo-specific guidance twice, encode the durable rule minimally.
-- Add only enforceable repo guidance; avoid taste, temporary status, generic advice, or broad philosophy.
+- If repo reality contradicts `AGENT.md`, update `AGENT.md` in same change.
+- If user repeats repo-specific guidance twice, encode durable rule minimally.
+- Add only enforceable repo guidance; avoid taste, temporary status, generic advice, broad philosophy.
 
 ## Final Rule
 
-When unsure, preserve this contract:
+When unsure, preserve:
 
 ```text
 default behavior stays local, deterministic, read-only, language-agnostic; optional extensions stay isolated, tested, documented, and reversible
