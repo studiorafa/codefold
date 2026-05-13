@@ -1,77 +1,93 @@
-# codefold
+<p align="center">
+  <img src="assets/icon.png" alt="CodeFold icon" width="128">
+</p>
 
-`codefold` is a deterministic, language-agnostic source-file folding CLI for AI coding agents and developers.
+<h1 align="center">CodeFold</h1>
 
-AI agents waste tokens when they read entire source files just to understand shape. `codefold` solves that by keeping shallow structure visible and folding deeper regions into retrievable pockets.
+<p align="center">See the shape first. Open the exact pocket when it matters.</p>
 
-Core loop:
+---
+
+## Overview
+
+Deterministic source-file folding for compact AI and developer context.
+
+`codefold` is a Rust CLI that shows the shape of a source file while hiding deeper regions in numbered, retrievable pockets. It helps AI coding agents and humans inspect code without reading every line first.
 
 ```bash
 codefold file.py
 codefold file.py --get 1
 ```
 
-The first command shows the compact folded view. The second retrieves the raw content hidden behind pocket `1`.
+The first command prints a compact folded view. The second command prints the raw source hidden behind pocket `1`.
 
-## What codefold does
+## Should you use it?
 
-- Reads one UTF-8 source file.
-- Computes indentation depth.
-- Folds deeper contiguous regions into pockets.
-- Lets callers retrieve pockets by deterministic ID.
-- Supports generic string and regex filters.
-- Emits text or JSON.
+Use `codefold` if you need to:
 
-## What codefold does not do
+- Give an AI agent less code first, then retrieve exact hidden regions on demand.
+- Skim large source files while keeping indentation structure visible.
+- Filter folded source by text, regex, line range, or pocket ID.
+- Produce deterministic text or JSON output for tools and scripts.
+- Keep normal operation local, read-only, language-agnostic, and non-networked.
 
-`codefold` is not a parser and not a summarizer.
+Do not use `codefold` if you need:
 
-It does not understand language semantics. It does not inspect ASTs, imports, symbols, types, functions, classes, or comments. It uses text, indentation, line ranges, filters, and output limits.
+- AST parsing, symbol search, import graphs, type analysis, or refactoring.
+- Semantic summaries by default.
+- Multi-file project indexing.
+- Source mutation.
 
-## Pocket markers
+## Status
 
-Folded regions render as compact pocket markers, for example:
+`codefold` is currently `0.1.0`. The CLI is usable, but public behavior should still be treated as early and contract-driven. Changes to supported behavior are documented in [`CHANGELOG.md`](CHANGELOG.md) and the files in [`docs/`](docs/).
+
+## Install
+
+Requirements:
+
+- Rust toolchain compatible with [`rust-toolchain.toml`](rust-toolchain.toml).
+- [`just`](https://github.com/casey/just) for repository task shortcuts, or plain `cargo`.
+
+Build and install the local release binary:
+
+```bash
+just install
+```
+
+Or install from the CLI crate path:
+
+```bash
+cargo install --path crates/codefold-cli --locked --force
+```
+
+Optional AI commands are excluded from the default build. Install with the `ai` feature only if you want AI labels, AI question routing, provider config, and credential storage:
+
+```bash
+just install-ai
+cargo install --path crates/codefold-cli --locked --force --features ai
+```
+
+## Quick start
+
+```bash
+codefold tests/fixtures/lua_basic.lua
+codefold tests/fixtures/lua_basic.lua --get 1
+codefold tests/fixtures/python_basic.py --depth 1 --inline 1
+codefold tests/fixtures/ts_basic.ts --matches "return .*;"
+codefold tests/fixtures/rust_basic.rs --line-numbers
+codefold tests/fixtures/rust_basic.rs --format json
+```
+
+Folded regions render as pocket markers:
 
 ```text
 <#1 lines=4 chars=120>
 ```
 
-Pocket IDs are stateless. Same file content and same command options should produce the same IDs. Different depth, range, filter, or file content may produce different pockets.
+Pocket IDs are stateless. The same file content and same command options should produce the same IDs. Different depth, range, filter, or file content may produce different pockets.
 
-## Examples
-
-### Lua
-
-```bash
-codefold tests/fixtures/lua_basic.lua
-codefold tests/fixtures/lua_basic.lua --get 1
-codefold tests/fixtures/lua_basic.lua --contains "return"
-```
-
-### Python
-
-```bash
-codefold tests/fixtures/python_basic.py
-codefold tests/fixtures/python_basic.py --depth 1
-codefold tests/fixtures/python_basic.py --inline 1
-```
-
-### TypeScript
-
-```bash
-codefold tests/fixtures/ts_basic.ts --starts "export"
-codefold tests/fixtures/ts_basic.ts --matches "return .*;"
-```
-
-### Rust
-
-```bash
-codefold tests/fixtures/rust_basic.rs
-codefold tests/fixtures/rust_basic.rs --line-numbers
-codefold tests/fixtures/rust_basic.rs --format json
-```
-
-## CLI surface
+## Core CLI
 
 ```bash
 codefold <file>
@@ -89,6 +105,11 @@ codefold <file> --range <start:end>
 codefold <file> --max-chars <n>
 codefold <file> --line-numbers
 codefold <file> --format json
+```
+
+AI-enabled builds also support:
+
+```bash
 codefold <file> --ai-label
 codefold <file> --ask <question>
 codefold <file> --ai-label --ask <question>
@@ -101,52 +122,44 @@ codefold ai config defaults
 codefold ai config show
 ```
 
-## Optional AI
-
-AI is opt-in at runtime and compile time. Source builds are lean by default; build or install with the `ai` feature to enable provider, credential-store, and AiPack commands:
-
-```bash
-just install-ai
-cargo run -p codefold --features ai -- src/payment.rs --ai-label
-```
-
-Normal commands do not use network, API keys, provider config, or heavy AI dependencies.
-
-```bash
-codefold ai login
-codefold src/payment.rs --ai-label
-codefold src/payment.rs --ai-label --ask "where are retries handled?"
-codefold src/payment.rs --get 2
-```
-
 `--ai-label` summarizes hidden pockets for navigation. `--ask` routes a question to relevant pocket IDs and suggests a `--get` command.
-AI features send folded or packed code context to the configured provider. Do not use them on code you cannot send to that provider.
 
-Persistent keys are stored through the OS credential store. This reduces plaintext and accidental leakage, but it does not protect against malware or a compromised user account.
-AI budgets and compression constraints are configurable with `codefold ai config defaults`, a config file, or environment variables.
+AI features may send folded or packed code context to the configured provider. Do not use them on code you cannot send to that provider.
 
 ## Documentation
 
-Open the smallest contract that owns the behavior you are changing:
-
-- CLI surface: [`docs/CLI_CONTRACT.md`](docs/CLI_CONTRACT.md)
+- CLI behavior: [`docs/CLI_CONTRACT.md`](docs/CLI_CONTRACT.md)
 - Core folding behavior: [`docs/CORE_BEHAVIOR.md`](docs/CORE_BEHAVIOR.md)
 - Optional AI, config, credentials, and AiPack: [`docs/AI_CONTRACT.md`](docs/AI_CONTRACT.md)
-- JSON shape: [`docs/JSON_CONTRACT.md`](docs/JSON_CONTRACT.md)
+- JSON output: [`docs/JSON_CONTRACT.md`](docs/JSON_CONTRACT.md)
 - Fixtures and validation: [`docs/VALIDATION_CONTRACT.md`](docs/VALIDATION_CONTRACT.md)
 - Versioning and release rules: [`docs/VERSIONING_CONTRACT.md`](docs/VERSIONING_CONTRACT.md)
-- Contributor workflow: [`CONTRIBUTING.md`](CONTRIBUTING.md)
-- Security reporting: [`SECURITY.md`](SECURITY.md)
 
-## Development
+## Contributing
+
+Before opening a pull request:
+
+1. Read [`AGENT.md`](AGENT.md), [`CONTRIBUTING.md`](CONTRIBUTING.md), and the smallest relevant `docs/*_CONTRACT.md`.
+2. Keep changes scoped to one behavior or invariant.
+3. Add focused tests for behavior changes.
+4. Update public docs or contract docs in the same change as the behavior they describe.
+5. Make an explicit SemVer decision. Docs-only, test-only, refactors, and compatible fixes are normally PATCH.
+6. Run validation:
 
 ```bash
+cargo fmt --all -- --check
 just check
 just test
 just check-ai
 just test-ai
-just fmt
-just run -- tests/fixtures/lua_basic.lua
-just install
-just install-ai
 ```
+
+## Security
+
+Normal folding is local, read-only, and non-networked. Optional AI features are opt-in and can send code context to the configured provider.
+
+Report security issues through [`SECURITY.md`](SECURITY.md). Do not open public issues for vulnerabilities.
+
+## License
+
+MIT. See [`LICENSE`](LICENSE).
