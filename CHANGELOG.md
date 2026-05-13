@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- Added a portable CodeFold Agent Skill with GitHub CLI install and update documentation.
 - Documented safe SemVer rules and GitHub maintainer workflow.
 - Added CI, Dependabot, contributing, and security policy scaffolding.
 - Exposed versioning policy in `codefold --help`.

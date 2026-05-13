@@ -251,6 +251,8 @@ Allowed Markdown:
 - `SECURITY.md` — supported versions + vulnerability reporting.
 - `CODE_OF_CONDUCT.md` — optional future community standard only when enforceable contact/process exists.
 - `docs/*_CONTRACT.md` — durable behavior contracts for one narrow surface.
+- `skills/*/SKILL.md` — portable agent skill entrypoint.
+- `skills/*/references/*.md` — skill-only references loaded on demand.
 
 Markdown filenames must be `LOUD_SNAKE_CASE.md`, except root conventions like `README.md` and `AGENT.md`.
 Do not create catch-all names: `NOTES.md`, `IDEAS.md`, `TODO.md`, `OVERVIEW.md`, `MISC.md`, `REFERENCE.md`.

@@ -7,6 +7,7 @@ source_of_truth:
 - `justfile`
 - `Cargo.toml`
 - `crates/*/tests`
+- `skills/*/SKILL.md`
 - `tests/fixtures`
 not_for:
 - Behavior specs already owned by `CORE_BEHAVIOR.md`, `CLI_CONTRACT.md`, `JSON_CONTRACT.md`, or `AI_CONTRACT.md`
@@ -25,6 +26,7 @@ Before a 0.1.0 change is accepted:
 - `cargo install --path crates/codefold-cli --locked --force --root target/install-smoke`
 - `cargo install --path crates/codefold-cli --locked --force --features ai --root target/install-smoke-ai`
 - `cargo run -p codefold -- --help`
+- skill frontmatter validation for `skills/*/SKILL.md`
 
 Prefer the smallest reliable validation while working, then run broader checks before handoff when the change touches shared behavior.
 
@@ -50,6 +52,15 @@ cargo run -p codefold -- tests/fixtures/lua_basic.lua --format json
 cargo run -p codefold -- --help
 ```
 
+Skill install docs smoke:
+
+```bash
+gh skill install --help
+gh skill update --help
+```
+
+Run these only when `gh` with `skill` commands is available locally.
+
 Fixture inventory:
 
 ```text
@@ -72,6 +83,8 @@ just test-ai
 ```
 
 Use `just run -- <args>` for quick local CLI probes and `just run-ai -- <args>` for AI-enabled probes.
+
+For skills, verify each `skills/*/SKILL.md` has YAML frontmatter with `name` and `description`.
 
 ## Related
 

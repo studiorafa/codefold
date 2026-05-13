@@ -68,6 +68,34 @@ just install-ai
 cargo install --path crates/codefold-cli --locked --force --features ai
 ```
 
+## Agent skill
+
+Install the CodeFold skill from this repository so AI coding agents know when and how to use the CLI safely.
+Requires a GitHub CLI version with `gh skill` commands.
+
+```bash
+gh skill install studiorafa/codefold skills/codefold --agent codex --scope user
+gh skill install studiorafa/codefold skills/codefold --agent claude-code --scope user
+gh skill install studiorafa/codefold skills/codefold --agent gemini-cli --scope user
+```
+
+For a project-scoped install, use `--scope project` instead of `--scope user`.
+
+Update installed skills with:
+
+```bash
+gh skill update codefold --dry-run
+gh skill update codefold
+```
+
+Pin to a release tag when reproducibility matters:
+
+```bash
+gh skill install studiorafa/codefold skills/codefold@v0.1.0 --agent codex --scope user
+```
+
+The skill does not bundle the `codefold` binary. Install the CLI separately before asking an agent to use the skill.
+
 ## Quick start
 
 ```bash
