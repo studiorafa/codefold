@@ -1,0 +1,36 @@
+[package]
+name = "codefold"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description.workspace = true
+publish = false
+
+[[bin]]
+name = "codefold"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+codefold-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+codefold-ai = { workspace = true, optional = true }
+rpassword = { workspace = true, optional = true }
+
+[features]
+default = []
+ai = [
+    "dep:codefold-ai",
+    "dep:rpassword",
+    "codefold-ai/provider-genai",
+    "codefold-ai/native-keyring",
+]
+
+[dev-dependencies]
+assert_cmd.workspace = true
+predicates.workspace = true
+tempfile.workspace = true
+insta.workspace = true
+serde_json.workspace = true

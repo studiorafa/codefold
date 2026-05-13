@@ -1,0 +1,8 @@
+root
+	child_tab
+		grandchild_tabs
+    child_spaces
+      grandchild_spaces
+  two_spaces
+	 mixed_after_tab
+end

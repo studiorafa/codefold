@@ -1,0 +1,16 @@
+/target/
+
+# Rust/Cargo transient files
+**/*.rs.bk
+*.profraw
+
+# Test/snapshot review artifacts
+*.snap.new
+
+# Editor and OS noise
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db
