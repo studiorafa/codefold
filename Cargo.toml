@@ -12,7 +12,7 @@ description = "Deterministic source-file folding for compact AI and developer co
 clap = { version = "4.5.26", features = ["derive"] }
 codefold-ai = { version = "0.1.0", path = "crates/codefold-ai" }
 codefold-core = { version = "0.1.0", path = "crates/codefold-core" }
-genai = "0.5.3"
+genai = "0.6.1"
 keyring = "4.0.0"
 keyring-core = "1.0.0"
 regex = "1.11.1"
